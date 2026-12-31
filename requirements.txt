@@ -1,0 +1,1 @@
+# Core offline demo has no third-party runtime dependencies.
