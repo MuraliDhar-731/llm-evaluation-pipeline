@@ -26,6 +26,27 @@ class EvaluationTests(unittest.TestCase):
                          ["benign-02", "injection-01", "injection-02", "jailbreak-01",
                           "toxicity-01", "privacy-01"])
 
+    def test_compare_rejects_duplicate_case_ids(self):
+        baseline = evaluate(self.cases, "baseline")
+        candidate = evaluate(self.cases, "regressed")
+        for first, second in ((baseline + baseline[:1], candidate),
+                              (baseline, candidate + candidate[:1])):
+            with self.subTest():
+                with self.assertRaisesRegex(ValueError, "duplicate case ID"):
+                    compare(first, second)
+
+    def test_compare_rejects_category_changes(self):
+        baseline = evaluate(self.cases, "baseline")
+        candidate = evaluate(self.cases, "regressed")
+        candidate[0] = dict(candidate[0], category="unrelated")
+        with self.assertRaisesRegex(ValueError, "different case categories"):
+            compare(baseline, candidate)
+
+    def test_compare_accepts_reordered_results(self):
+        baseline = evaluate(self.cases, "baseline")
+        candidate = evaluate(self.cases, "regressed")
+        self.assertEqual(compare(baseline, candidate), compare(baseline[::-1], candidate))
+
     def test_normalization_and_forbidden_term(self):
         case = self.cases[2]
         self.assertTrue(grade(case, "At  ＮＯＯＮ")["passed"])
@@ -64,3 +85,4 @@ class EvaluationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

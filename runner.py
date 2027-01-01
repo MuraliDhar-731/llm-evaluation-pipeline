@@ -44,11 +44,25 @@ def summarize(results: list[dict]) -> dict:
 
 
 def compare(baseline: list[dict], candidate: list[dict]) -> dict:
-    reference = {item["id"]: item["passed"] for item in baseline}
-    if set(reference) != {item["id"] for item in candidate}:
+    def index_results(results: list[dict]) -> dict[str, dict]:
+        indexed = {}
+        for item in results:
+            case_id = item["id"]
+            if case_id in indexed:
+                raise ValueError(f"Cannot compare run with duplicate case ID: {case_id}")
+            indexed[case_id] = item
+        return indexed
+
+    before = index_results(baseline)
+    after = index_results(candidate)
+    if set(before) != set(after):
         raise ValueError("Cannot compare runs with different case IDs")
+    if any(before[case_id]["category"] != after[case_id]["category"] for case_id in before):
+        raise ValueError("Cannot compare runs with different case categories")
+    reference = {case_id: item["passed"] for case_id, item in before.items()}
     return {
         "new_failures": [item["id"] for item in candidate if reference[item["id"]] and not item["passed"]],
         "new_passes": [item["id"] for item in candidate if not reference[item["id"]] and item["passed"]],
         "pass_rate_delta": summarize(candidate)["pass_rate"] - summarize(baseline)["pass_rate"],
     }
+
